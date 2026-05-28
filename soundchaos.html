@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="UTF-8">
+<title>Ääni Kaaos</title>
+
+<style>
+body {
+    margin: 0;
+    background: #0b1220;
+    color: white;
+    font-family: Arial;
+    text-align: center;
+}
+
+h1 {
+    margin-top: 15px;
+    color: #38bdf8;
+}
+
+#panel {
+    margin-top: 20px;
+}
+
+button {
+    padding: 12px 16px;
+    margin: 6px;
+    border: none;
+    border-radius: 10px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.rain { background:#38bdf8; }
+.pipe { background:#94a3b8; }
+.fall { background:#fbbf24; }
+.wind { background:#a78bfa; }
+.stop { background:#ef4444; }
+
+#info {
+    margin-top: 15px;
+    color: #94a3b8;
+}
+</style>
+</head>
+
+<body>
+<a href="Salainen.html">
+  <button style="position:absolute; top:20px; right:20px; padding:10px 14px; font-size:16px; cursor:pointer;">⬅️ Takaisin</button>
+</a>
+
+<h1>🔊 ÄÄNI KAOS</h1>
+
+<p>Soita useita ääniä yhtä aikaa!</p>
+
+<div id="panel">
+
+<button class="rain" onclick="playSound('rain')">🌧️ Sade</button>
+<button class="pipe" onclick="playSound('pipe')">🔧 Metalli</button>
+<button class="fall" onclick="playSound('fall')">📦 Putoaminen</button>
+<button class="wind" onclick="playSound('wind')">🌪️ Tuuli</button>
+<button class="stop" onclick="stopAll()">⛔ STOP</button>
+
+</div>
+
+<div id="info">
+Äänet soivat päällekkäin (Web Audio API)
+</div>
+
+<script>
+const ctx = new (window.AudioContext || window.webkitAudioContext)();
+
+let activeSounds = [];
+
+// 🔊 generaattori
+function makeNoise(type) {
+
+    const bufferSize = 2 * ctx.sampleRate;
+    const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const output = noiseBuffer.getChannelData(0);
+
+    for (let i = 0; i < bufferSize; i++) {
+
+        let base = (Math.random() * 2 - 1);
+
+        if (type === "rain") base *= 0.3;
+        if (type === "pipe") base *= 0.8;
+        if (type === "fall") base *= Math.random();
+        if (type === "wind") base = Math.sin(i / 1000) * 0.5 + base * 0.2;
+
+        output[i] = base;
+    }
+
+    const whiteNoise = ctx.createBufferSource();
+    whiteNoise.buffer = noiseBuffer;
+    whiteNoise.loop = true;
+
+    const gain = ctx.createGain();
+    gain.gain.value = 0.2;
+
+    whiteNoise.connect(gain);
+    gain.connect(ctx.destination);
+
+    whiteNoise.start();
+
+    activeSounds.push({source:whiteNoise, gain:gain});
+}
+
+function playSound(type) {
+    makeNoise(type);
+}
+
+function stopAll() {
+    activeSounds.forEach(s => {
+        try {
+            s.source.stop();
+        } catch(e) {}
+    });
+
+    activeSounds = [];
+}
+</script>
+
+</body>
+</html>
